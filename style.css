@@ -57,8 +57,13 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 96px;
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
+}
+
+main:focus {
+  outline: none;
 }
 
 body {
@@ -144,7 +149,8 @@ ul {
    BARRA DE ANÚNCIO SUPERIOR
    ========================================================= */
 .announcement-bar {
-  background: linear-gradient(90deg, #4E2418 0%, #683022 50%, #4E2418 100%);
+  background-color: #4E2418;
+  background-image: linear-gradient(90deg, #4E2418 0%, #683022 50%, #4E2418 100%);
   color: #FFF7F5;
   font-size: 0.85rem;
   padding: 9px 0;
@@ -650,7 +656,7 @@ ul {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: var(--berry-primary);
+  color: var(--berry-hover);
   background: var(--bg-petal);
   padding: 6px 14px;
   border-radius: var(--radius-pill);
@@ -1463,7 +1469,7 @@ ul {
   top: 0;
   right: 0;
   bottom: 0;
-  width: min(420px, 100vw);
+  width: min(420px, 100%);
   z-index: 1200;
   background: var(--bg-ivory);
   box-shadow: -16px 0 44px rgba(59, 26, 17, 0.2);
@@ -1564,9 +1570,14 @@ ul {
   justify-content: center;
 }
 
-.qty-btn:hover {
+.qty-btn:hover:not(:disabled) {
   background: var(--berry-primary);
   color: #FFFFFF;
+}
+
+.qty-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .qty-val {
@@ -1712,8 +1723,15 @@ ul {
 
 @media (max-width: 600px) {
   .announcement-inner > span:first-child,
-  .announcement-inner > .announcement-dot:first-of-type {
+  .announcement-inner > .announcement-dot:nth-child(2) {
     display: none;
+  }
+
+  .hero-sparkle-1 {
+    top: 12px;
+    left: auto;
+    right: 22%;
+    font-size: 1.2rem;
   }
 
   .toast-region {
@@ -1771,6 +1789,97 @@ ul {
     padding: 0;
     justify-content: center;
     font-size: 1.35rem;
+  }
+}
+
+@media (max-width: 480px) {
+  html {
+    scroll-padding-top: 82px;
+  }
+
+  .container {
+    padding: 0 14px;
+  }
+
+  .announcement-inner > .announcement-dot {
+    display: none;
+  }
+
+  .header-inner {
+    min-height: 68px;
+    gap: 8px;
+  }
+
+  .brand-link {
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .brand-logo-frame {
+    width: 44px;
+    height: 44px;
+  }
+
+  .brand-text {
+    min-width: 0;
+  }
+
+  .brand-name {
+    font-size: 1.12rem;
+  }
+
+  .brand-sub {
+    font-size: 0.72rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-actions {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .bag-trigger-btn {
+    padding: 7px 10px;
+    gap: 5px;
+  }
+
+  .bag-count-badge {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    font-size: 0.74rem;
+  }
+
+  .mobile-menu-btn {
+    width: 40px;
+    height: 40px;
+    padding: 9px;
+  }
+}
+
+@media (max-width: 360px) {
+  .container {
+    padding: 0 12px;
+  }
+
+  .brand-logo-frame {
+    width: 40px;
+    height: 40px;
+  }
+
+  .brand-name {
+    font-size: 1.05rem;
+  }
+
+  .brand-sub {
+    font-size: 0.66rem;
+  }
+
+  .bag-trigger-btn {
+    padding: 6px 8px;
   }
 }
 

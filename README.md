@@ -27,9 +27,10 @@ PiccolaFata/
 ├── app.js              # Lógica da Vitrine, Sacolinha e Montador de Kit Mágico
 ├── .nojekyll           # Otimização de entrega estática no GitHub Pages
 ├── assets/
-│   └── images/         # Logotipo oficial e fotografias otimizadas (< 510 KB total)
+│   └── images/         # Logotipo oficial, banner Open Graph (1200x630) e 6 fotos otimizadas
 └── tests/
-    └── site.test.mjs   # Suíte automatizada de testes (Node Test Runner)
+    ├── site.test.mjs   # Testes unitários, SEO, ARIA e validação estática (Node Test Runner)
+    └── browser-e2e.mjs # Suíte E2E em Chromium headless (overflow, foco, contraste WCAG, XSS)
 ```
 
 ---
@@ -39,7 +40,7 @@ PiccolaFata/
 Não há dependências externas pesadas nem etapa de build obrigatória.
 
 1. **Abrir o site localmente:** basta abrir `index.html` no navegador ou servir a pasta com qualquer servidor estático.
-2. **Executar os testes automatizados (Node.js 20+):**
+2. **Executar os testes automatizados (Node.js 20+ e Chrome/Edge local para E2E):**
    ```bash
-   node --test tests/site.test.mjs
+   node --test tests/site.test.mjs tests/browser-e2e.mjs
    ```

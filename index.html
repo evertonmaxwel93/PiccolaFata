@@ -14,10 +14,21 @@
   <!-- Open Graph / Compartilhamento WhatsApp & Instagram -->
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Piccola Fata | Papelaria">
   <meta property="og:url" content="https://evertonmaxwel93.github.io/PiccolaFata/">
   <meta property="og:title" content="Piccola Fata | Papelaria • Presentes 🧚🏻‍♀️">
   <meta property="og:description" content="🧚🏻‍♀️ Um mundo de magia em cada detalhe • 🎀 Papelaria • Presentes • 📦 Entregamos em todo RJ • 💌 Pedidos via WhatsApp (21) 98331-9142.">
-  <meta property="og:image" content="https://evertonmaxwel93.github.io/PiccolaFata/assets/images/logo.png">
+  <meta property="og:image" content="https://evertonmaxwel93.github.io/PiccolaFata/assets/images/og-cover.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Piccola Fata | Papelaria e Presentes — Um mundo de magia em cada detalhe. Entregamos em todo RJ. Pedidos WhatsApp (21) 98331-9142.">
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Piccola Fata | Papelaria • Presentes 🧚🏻‍♀️">
+  <meta name="twitter:description" content="🧚🏻‍♀️ Um mundo de magia em cada detalhe • 🎀 Papelaria • Presentes • 📦 Entregamos em todo RJ • WhatsApp (21) 98331-9142.">
+  <meta name="twitter:image" content="https://evertonmaxwel93.github.io/PiccolaFata/assets/images/og-cover.jpg">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="./assets/images/logo.png">
@@ -43,7 +54,10 @@
     "description": "Papelaria criativa, itens fofos, planners, canetas pastel e kits presente cheios de magia. Entregamos em todo o estado do Rio de Janeiro.",
     "url": "https://evertonmaxwel93.github.io/PiccolaFata/",
     "logo": "https://evertonmaxwel93.github.io/PiccolaFata/assets/images/logo.png",
-    "image": "https://evertonmaxwel93.github.io/PiccolaFata/assets/images/hero-stationery.jpg",
+    "image": [
+      "https://evertonmaxwel93.github.io/PiccolaFata/assets/images/og-cover.jpg",
+      "https://evertonmaxwel93.github.io/PiccolaFata/assets/images/hero-stationery.jpg"
+    ],
     "telephone": "+55-21-98331-9142",
     "areaServed": {
       "@type": "AdministrativeArea",
@@ -114,7 +128,7 @@
     </div>
   </header>
 
-  <main id="conteudo-principal">
+  <main id="conteudo-principal" tabindex="-1">
     <!-- =========================================
          HERO: BOAS-VINDAS AO MUNDO DE MAGIA
          ========================================= -->
@@ -167,7 +181,7 @@
 
         <div class="hero-visual">
           <div class="hero-photo-card">
-            <img src="./assets/images/hero-stationery.jpg" alt="Mesa encantada com planner espiral rosa pastel, laço de cetim, canetas gel, clipes de estrela dourados e washi tapes da Piccola Fata" width="1200" height="900">
+            <img src="./assets/images/hero-stationery.jpg" alt="Mesa encantada com planner espiral rosa pastel, laço de cetim, canetas gel, clipes de estrela dourados e washi tapes da Piccola Fata" width="1152" height="864">
           </div>
 
           <div class="hero-logo-medallion">
@@ -242,22 +256,22 @@
         <!-- Filtros por Categoria e Busca Instantânea -->
         <div class="catalog-controls">
           <div class="category-tabs" role="tablist" aria-label="Categorias de produtos">
-            <button type="button" role="tab" aria-selected="true" class="tab-chip active" data-category="all" id="tab-all">
+            <button type="button" role="tab" aria-selected="true" aria-controls="product-grid" tabindex="0" class="tab-chip active" data-category="all" id="tab-all">
               ✨ Todos
             </button>
-            <button type="button" role="tab" aria-selected="false" class="tab-chip" data-category="papelaria" id="tab-papelaria">
+            <button type="button" role="tab" aria-selected="false" aria-controls="product-grid" tabindex="-1" class="tab-chip" data-category="papelaria" id="tab-papelaria">
               📒 Cadernos &amp; Planners
             </button>
-            <button type="button" role="tab" aria-selected="false" class="tab-chip" data-category="escrita" id="tab-escrita">
+            <button type="button" role="tab" aria-selected="false" aria-controls="product-grid" tabindex="-1" class="tab-chip" data-category="escrita" id="tab-escrita">
               🖊️ Canetas &amp; Escrita
             </button>
-            <button type="button" role="tab" aria-selected="false" class="tab-chip" data-category="adesivos" id="tab-adesivos">
+            <button type="button" role="tab" aria-selected="false" aria-controls="product-grid" tabindex="-1" class="tab-chip" data-category="adesivos" id="tab-adesivos">
               🎀 Adesivos &amp; Washis
             </button>
-            <button type="button" role="tab" aria-selected="false" class="tab-chip" data-category="organizacao" id="tab-organizacao">
+            <button type="button" role="tab" aria-selected="false" aria-controls="product-grid" tabindex="-1" class="tab-chip" data-category="organizacao" id="tab-organizacao">
               🌷 Estojos &amp; Organização
             </button>
-            <button type="button" role="tab" aria-selected="false" class="tab-chip" data-category="presentes" id="tab-presentes">
+            <button type="button" role="tab" aria-selected="false" aria-controls="product-grid" tabindex="-1" class="tab-chip" data-category="presentes" id="tab-presentes">
               🎁 Kits &amp; Presentes
             </button>
           </div>
@@ -271,7 +285,7 @@
         </div>
 
         <!-- Grade de Produtos -->
-        <div class="product-grid" id="product-grid">
+        <div class="product-grid" id="product-grid" role="tabpanel" aria-labelledby="tab-all">
           <!-- Card 1: Planners & Cadernos -->
           <article class="product-card" data-product-id="planners-cadernos" data-category="papelaria">
             <div class="product-media">
@@ -390,7 +404,7 @@
           <!-- Card 6: Mimos & Lembrancinhas -->
           <article class="product-card" data-product-id="mimos-lembrancinhas" data-category="presentes">
             <div class="product-media">
-              <img src="./assets/images/hero-stationery.jpg" alt="Seleção delicada de papelaria afetiva com laço rosa, clipes de estrela dourados e canetas fofas para presentear" loading="lazy" decoding="async" width="900" height="675">
+              <img src="./assets/images/mimos-lembrancinhas.jpg" alt="Mimos e lembrancinhas delicadas com marcadores dourados de estrela e coração, cartões florais, embalagens com laço de cetim e canetas pastel" loading="lazy" decoding="async" width="900" height="675">
               <span class="product-tag">Mimos Criativos</span>
             </div>
             <div class="product-body">

@@ -24,7 +24,9 @@ test('1. Static files and GitHub Pages artifacts exist', () => {
     'assets/images/canetas-escrita.jpg',
     'assets/images/adesivos-washi.jpg',
     'assets/images/estojos-organizacao.jpg',
-    'assets/images/kits-presentes.jpg'
+    'assets/images/kits-presentes.jpg',
+    'assets/images/mimos-lembrancinhas.jpg',
+    'assets/images/og-cover.jpg'
   ];
 
   for (const rel of requiredFiles) {
@@ -54,8 +56,26 @@ test('2. index.html contains authoritative brand info, SEO metadata, valid JSON-
   assert.match(html, /<html[^>]+lang="pt-BR"/i);
   assert.match(html, /<header[\s>]/i);
   assert.match(html, /<nav[\s>]/i);
-  assert.match(html, /<main[\s>]/i);
+  assert.match(html, /<main[^>]+id="conteudo-principal"[^>]+tabindex="-1"/i);
   assert.match(html, /<footer[\s>]/i);
+
+  // Open Graph & WhatsApp/Twitter rich link preview validation (>= 1200x630, < 300KB)
+  const ogImgMatch = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/i);
+  assert.ok(ogImgMatch, 'Expected og:image meta tag');
+  assert.doesNotMatch(ogImgMatch[1], /logo\.png$/i, 'og:image must not use 150x150 logo.png (< 200x200 Meta minimum)');
+  assert.match(html, /<meta\s+property="og:image:width"\s+content="1200"/i);
+  assert.match(html, /<meta\s+property="og:image:height"\s+content="630"/i);
+  assert.match(html, /<meta\s+property="og:image:alt"\s+content="[^"]+"/i);
+  assert.match(html, /<meta\s+name="twitter:card"\s+content="summary_large_image"/i);
+
+  // ARIA tablist / tabpanel linkage
+  assert.match(html, /id="product-grid"[^>]*role="tabpanel"/i);
+  const tabTags = [...html.matchAll(/<button\b[^>]*role="tab"[^>]*>/gi)].map((m) => m[0]);
+  assert.equal(tabTags.length, 6);
+  for (const tabTag of tabTags) {
+    assert.match(tabTag, /aria-controls="product-grid"/i);
+    assert.match(tabTag, /tabindex="(0|-1)"/);
+  }
 
   // Every <img> must have a non-empty alt attribute and existing local file if relative
   const imgTags = [...html.matchAll(/<img\b[^>]*>/gi)].map((m) => m[0]);
@@ -71,6 +91,11 @@ test('2. index.html contains authoritative brand info, SEO metadata, valid JSON-
       assert.ok(fs.existsSync(path.join(ROOT, cleanRel)), `Broken local image src: ${src}`);
     }
   }
+
+  // All 6 catalog product cards must use 6 unique product photos (no duplicate hero image reuse)
+  const productCardImgs = [...html.matchAll(/<article\s+class="product-card"[\s\S]*?<img\s+src="([^"]+)"/gi)].map((m) => m[1]);
+  assert.equal(productCardImgs.length, 6);
+  assert.equal(new Set(productCardImgs).size, 6, 'Expected 6 distinct images across the 6 product cards');
 
   // JSON-LD validity
   const jsonLdMatch = html.match(/<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/i);
@@ -176,9 +201,15 @@ test('5. app.js WhatsApp URL builder: handles empty bag, populated kit, special 
   assert.ok(text.includes('Rosa Fada & Coquette'));
   assert.ok(text.includes('Rio de Janeiro (Capital)'));
   assert.ok(text.includes('Para Maria & João #100% amor'));
-  // Note portion must be capped to <= 300 code points
+  // Note portion must be capped to <= 300 UTF-16 units and never split a surrogate pair (URIError safety)
   const noteLine = text.split('\n').find((line) => line.includes('Recadinho / Observações:'));
-  assert.ok(noteLine && [...noteLine].length <= 340);
+  assert.ok(noteLine && noteLine.length <= 340);
+
+  // Explicit surrogate-pair boundary test at index 299..300
+  const boundaryEmojiNote = 'a'.repeat(299) + '🧚🏻‍♀️';
+  const sanitizedBoundary = app.sanitizeNote(boundaryEmojiNote);
+  assert.equal(sanitizedBoundary.length, 299);
+  assert.doesNotThrow(() => encodeURIComponent(sanitizedBoundary));
 });
 
 test('6. app.js storage wrapper survives corrupted JSON and throwing storage engines', () => {

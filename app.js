@@ -89,11 +89,15 @@
     const cleaned = String(rawNote || '')
       .replace(/\s+/g, ' ')
       .trim();
-    const chars = [...cleaned];
-    if (chars.length <= MAX_NOTE_CHARS) {
+    if (cleaned.length <= MAX_NOTE_CHARS) {
       return cleaned;
     }
-    return chars.slice(0, MAX_NOTE_CHARS).join('');
+    let end = MAX_NOTE_CHARS;
+    const prevCode = cleaned.charCodeAt(end - 1);
+    if (prevCode >= 0xd800 && prevCode <= 0xdbff) {
+      end -= 1;
+    }
+    return cleaned.slice(0, end);
   }
 
   function filterProducts(products, filters) {
@@ -294,6 +298,7 @@
     const yearEl = document.getElementById('current-year');
 
     const tabButtons = Array.from(document.querySelectorAll('.tab-chip[data-category]'));
+    const productGrid = document.getElementById('product-grid');
     const searchInput = document.getElementById('catalog-search');
     const searchClearBtn = document.getElementById('search-clear-btn');
     const resetCatalogBtn = document.getElementById('reset-catalog-btn');
@@ -358,6 +363,20 @@
       mainNav.querySelectorAll('a').forEach(function (link) {
         link.addEventListener('click', closeMobileMenu);
       });
+
+      document.addEventListener('click', function (e) {
+        if (!mainNav.classList.contains('is-open')) return;
+        if (header && header.contains(e.target)) return;
+        closeMobileMenu();
+      });
+
+      if (typeof window !== 'undefined') {
+        window.addEventListener('resize', function () {
+          if (window.innerWidth > 820 && mainNav.classList.contains('is-open')) {
+            closeMobileMenu();
+          }
+        });
+      }
     }
 
     // 3. Toast Acessível (criado apenas com textContent)
@@ -398,24 +417,43 @@
       }
     }
 
+    function activateTab(targetBtn, shouldFocus) {
+      if (!targetBtn) return;
+      activeCategory = targetBtn.getAttribute('data-category') || 'all';
+      for (const t of tabButtons) {
+        const isCurrent = t === targetBtn;
+        t.classList.toggle('active', isCurrent);
+        t.setAttribute('aria-selected', String(isCurrent));
+        t.tabIndex = isCurrent ? 0 : -1;
+      }
+      if (productGrid && targetBtn.id) {
+        productGrid.setAttribute('aria-labelledby', targetBtn.id);
+      }
+      if (shouldFocus) {
+        targetBtn.focus();
+      }
+      applyCatalogFilter();
+    }
+
     tabButtons.forEach(function (btn, index) {
       btn.addEventListener('click', function () {
-        activeCategory = btn.getAttribute('data-category') || 'all';
-        for (const t of tabButtons) {
-          const isCurrent = t === btn;
-          t.classList.toggle('active', isCurrent);
-          t.setAttribute('aria-selected', String(isCurrent));
-        }
-        applyCatalogFilter();
+        activateTab(btn, false);
       });
 
       btn.addEventListener('keydown', function (e) {
-        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        let nextIdx = -1;
+        if (e.key === 'ArrowRight') {
+          nextIdx = (index + 1) % tabButtons.length;
+        } else if (e.key === 'ArrowLeft') {
+          nextIdx = (index - 1 + tabButtons.length) % tabButtons.length;
+        } else if (e.key === 'Home') {
+          nextIdx = 0;
+        } else if (e.key === 'End') {
+          nextIdx = tabButtons.length - 1;
+        }
+        if (nextIdx === -1) return;
         e.preventDefault();
-        const dir = e.key === 'ArrowRight' ? 1 : -1;
-        const nextIdx = (index + dir + tabButtons.length) % tabButtons.length;
-        tabButtons[nextIdx].focus();
-        tabButtons[nextIdx].click();
+        activateTab(tabButtons[nextIdx], true);
       });
     });
 
@@ -437,15 +475,17 @@
 
     if (resetCatalogBtn) {
       resetCatalogBtn.addEventListener('click', function () {
-        activeCategory = 'all';
         searchQuery = '';
         if (searchInput) searchInput.value = '';
-        tabButtons.forEach(function (t) {
-          const isAll = t.getAttribute('data-category') === 'all';
-          t.classList.toggle('active', isAll);
-          t.setAttribute('aria-selected', String(isAll));
+        const allTab = tabButtons.find(function (t) {
+          return t.getAttribute('data-category') === 'all';
         });
-        applyCatalogFilter();
+        if (allTab) {
+          activateTab(allTab, false);
+        } else {
+          activeCategory = 'all';
+          applyCatalogFilter();
+        }
       });
     }
 
@@ -477,7 +517,7 @@
     }
 
     // 6. Renderização Segura da Sacolinha e Resumo
-    function renderBagAndSummary() {
+    function renderBagAndSummary(focusHint) {
       const totalCount = getBagTotalCount(bagState);
       if (headerBagCount) {
         headerBagCount.textContent = String(totalCount);
@@ -487,7 +527,10 @@
       for (const btn of addBagButtons) {
         const prodId = btn.getAttribute('data-add-bag');
         const qty = bagState[prodId] || 0;
-        if (qty > 0) {
+        if (qty >= MAX_QTY) {
+          btn.classList.add('in-bag');
+          btn.textContent = '✓ Na Sacolinha (' + qty + ' — máx.)';
+        } else if (qty > 0) {
           btn.classList.add('in-bag');
           btn.textContent = '✓ Na Sacolinha (' + qty + ') — Adicionar +1';
         } else {
@@ -497,6 +540,7 @@
       }
 
       // Renderizar lista dentro do Drawer da Sacolinha via DOM seguro
+      const renderedBtnMap = Object.create(null);
       if (bagItemsContainer) {
         bagItemsContainer.textContent = '';
         const ids = Object.keys(bagState);
@@ -540,7 +584,7 @@
             minusBtn.addEventListener('click', function () {
               bagState = updateItemDelta(bagState, id, -1);
               saveBagToStorage(storage, bagState);
-              renderBagAndSummary();
+              renderBagAndSummary({ productId: id, action: 'minus' });
             });
 
             const qtySpan = document.createElement('span');
@@ -552,11 +596,14 @@
             plusBtn.className = 'qty-btn';
             plusBtn.setAttribute('aria-label', 'Aumentar quantidade de ' + product.name);
             plusBtn.textContent = '+';
+            plusBtn.disabled = bagState[id] >= MAX_QTY;
             plusBtn.addEventListener('click', function () {
               bagState = updateItemDelta(bagState, id, 1);
               saveBagToStorage(storage, bagState);
-              renderBagAndSummary();
+              renderBagAndSummary({ productId: id, action: 'plus' });
             });
+
+            renderedBtnMap[id] = { minus: minusBtn, plus: plusBtn };
 
             controls.appendChild(minusBtn);
             controls.appendChild(qtySpan);
@@ -575,6 +622,27 @@
 
       if (bagWhatsappBtn) {
         bagWhatsappBtn.href = buildWhatsAppUrl({ bag: bagState, kitConfig: null });
+        bagWhatsappBtn.textContent = totalCount > 0
+          ? '💌 Pedir Itens no WhatsApp (' + totalCount + ')'
+          : '💌 Tirar Dúvidas no WhatsApp';
+      }
+
+      // Preservar o foco dentro do Drawer quando os botões +/- recriam o DOM
+      if (focusHint && bagDrawer && !bagDrawer.hidden) {
+        const pair = renderedBtnMap[focusHint.productId];
+        if (pair) {
+          const preferred = focusHint.action === 'plus' && !pair.plus.disabled
+            ? pair.plus
+            : pair.minus;
+          preferred.focus();
+        } else {
+          const remainingIds = Object.keys(renderedBtnMap);
+          if (remainingIds.length > 0) {
+            renderedBtnMap[remainingIds[0]].minus.focus();
+          } else if (bagCloseBtn) {
+            bagCloseBtn.focus();
+          }
+        }
       }
 
       // Atualizar Resumo do Montador de Kit Mágico
@@ -607,6 +675,11 @@
         const id = btn.getAttribute('data-add-bag');
         const product = CATALOG_BY_ID[id];
         if (!product) return;
+        const prevQty = bagState[id] || 0;
+        if (prevQty >= MAX_QTY) {
+          showToast('Limite máximo de ' + MAX_QTY + ' unidades atingido para "' + product.name + '".');
+          return;
+        }
         bagState = addItemToBag(bagState, id, 1);
         saveBagToStorage(storage, bagState);
         renderBagAndSummary();
@@ -614,9 +687,19 @@
       });
     });
 
-    // Abrir / Fechar Drawer da Sacolinha
+    // Abrir / Fechar Drawer da Sacolinha + Focus Trap Acessível
+    function getDrawerFocusableElements() {
+      if (!bagDrawer) return [];
+      return Array.from(
+        bagDrawer.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
+      ).filter(function (el) {
+        return !el.hidden && el.offsetParent !== null;
+      });
+    }
+
     function openBagDrawer() {
       if (!bagDrawer || !drawerBackdrop) return;
+      closeMobileMenu();
       bagDrawer.hidden = false;
       drawerBackdrop.hidden = false;
       document.body.style.overflow = 'hidden';
@@ -649,8 +732,37 @@
       if (e.key === 'Escape') {
         closeBagDrawer();
         closeMobileMenu();
+        return;
+      }
+      if (e.key === 'Tab' && bagDrawer && !bagDrawer.hidden) {
+        const focusables = getDrawerFocusableElements();
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (e.shiftKey) {
+          if (active === first || !bagDrawer.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (active === last || !bagDrawer.contains(active)) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
       }
     });
+
+    // Sincronização multi-abas via evento storage
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', function (e) {
+        if (!e.key || e.key === STORAGE_KEY) {
+          bagState = loadBagFromStorage(storage);
+          renderBagAndSummary();
+        }
+      });
+    }
 
     // Eventos do Montador de Kit Mágico
     occasionRadios.forEach(function (r) {
@@ -677,12 +789,15 @@
     if (budgetSelect) budgetSelect.addEventListener('change', renderBagAndSummary);
     if (regionSelect) regionSelect.addEventListener('change', renderBagAndSummary);
 
+    function updateNoteCounter() {
+      if (!noteTextarea || !noteCounter) return;
+      const len = noteTextarea.value.length;
+      noteCounter.textContent = Math.min(len, MAX_NOTE_CHARS) + '/' + MAX_NOTE_CHARS;
+    }
+
     if (noteTextarea) {
       noteTextarea.addEventListener('input', function () {
-        const len = [...noteTextarea.value].length;
-        if (noteCounter) {
-          noteCounter.textContent = Math.min(len, MAX_NOTE_CHARS) + '/' + MAX_NOTE_CHARS;
-        }
+        updateNoteCounter();
         renderBagAndSummary();
       });
     }
@@ -713,6 +828,7 @@
     syncChoiceCardVisuals(occasionRadios);
     syncChoiceCardVisuals(paletteRadios);
     syncChoiceCardVisuals(itemCheckboxes);
+    updateNoteCounter();
     applyCatalogFilter();
     renderBagAndSummary();
   }
